@@ -1,54 +1,174 @@
 <!DOCTYPE html>
-<html lang="bn">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>বাজারদর</title>
+<html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>বৃষ্টি-বার্তা</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0e3b3f">
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-body{font-family:system-ui,sans-serif;margin:0;background:#f4f6f4;color:#1b2b1b}
-header{background:#1f7a3a;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
-h1{font-size:1.15rem;margin:0}
-button{border:0;border-radius:8px;padding:6px 12px;font-size:.95rem}
-main{padding:12px;max-width:640px;margin:auto}
-h2{font-size:1.05rem;margin:16px 4px 8px}
-.row{display:flex;justify-content:space-between;gap:8px;background:#fff;border-radius:10px;padding:12px;margin-bottom:8px}
-.p{font-weight:700;white-space:nowrap}
-.note{font-size:.85rem;color:#556;margin:8px 4px}
-</style>
-</head>
-<body>
-<header><h1 id="t"></h1><button id="lg"></button></header>
-<main>
-<div class="note" id="meta"></div>
-<h2 id="h1"></h2><div id="chicken"></div>
-<h2 id="h2"></h2><div id="fish"></div>
-<div class="note" id="src"></div>
-</main>
+:root{--bg:#eef4f3;--card:#fff;--ink:#12292b;--mut:#5d7476;--deep:#0e3b3f;--rain:#2a7fa8;--bolt:#d99a14;--line:#d5e2e1;--bad:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1b1d;--card:#122a2d;--ink:#e6f0ef;--mut:#93aeb0;--line:#234347;--deep:#0a2a2d;--rain:#5fb3dc}}
+*{box-sizing:border-box}html,body{margin:0}
+body{font-family:'Hind Siliguri',system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);font-size:16px}
+header{background:var(--deep);color:#fff;padding:12px 14px;display:flex;gap:8px;align-items:center;position:sticky;top:0;z-index:5}
+header h1{font-size:19px;margin:0;flex:1}
+.pill{border:1px solid #ffffff55;background:none;color:#fff;border-radius:99px;padding:4px 12px;font:inherit;font-size:14px}
+main{max-width:560px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:17px;margin:0 0 8px}
+select,input[type=email],input[type=password]{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);margin-bottom:8px}
+button.b{font:inherit;font-weight:600;background:var(--rain);color:#fff;border:0;border-radius:10px;padding:11px 16px;width:100%}
+button.b.g{background:none;color:var(--rain);border:1px solid var(--rain)}
+.big{font-size:52px;font-weight:700;line-height:1}.mut{color:var(--mut);font-size:14px}
+.row{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.hr{min-width:58px;text-align:center;font-size:13px}.hr b{display:block;font-size:15px}
+.day{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{flex:1;font:inherit;padding:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px}
+.tabs button.on{background:var(--deep);color:#fff;border-color:var(--deep)}
+.opt{display:flex;gap:8px;margin-bottom:8px}.opt label{flex:1;border:1px solid var(--line);border-radius:10px;padding:9px;text-align:center}
+.opt input{margin-right:4px}.msg{color:var(--bad);font-size:14px;min-height:20px}.ok{color:#18794e}
+.hd{display:flex;align-items:center;gap:12px}.seg{display:flex;gap:4px}.seg button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:3px 11px}.seg button.on{background:var(--deep);color:#fff;border-color:var(--deep)}
+#pop{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:9}
+#pop>div{background:var(--card);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+svg text{fill:var(--mut);font-size:9px;font-family:inherit}
+</style></head><body>
+<header><h1 id="ttl"></h1><button class="pill" id="lg" onclick="setLang()"></button><button class="pill" id="out" onclick="fb.auth().signOut()" hidden></button></header>
+<main id="app"></main>
+<footer id="ft" class="mut" style="text-align:center;padding:4px 14px 18px;font-size:12px"></footer>
+<div id="pop" onclick="if(event.target==this)this.style.display='none'"><div id="popin"></div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
+/* ====== আপনার Firebase কনফিগ এখানে বসান (README দেখুন) ====== */
+const FB_CONFIG={apiKey:"AIzaSyBFgGXsFmcy0e_ko2sc5apZzJvO0nfFjQI",authDomain:"weather-app10.firebaseapp.com",projectId:"weather-app10",storageBucket:"weather-app10.firebasestorage.app",messagingSenderId:"79848119429",appId:"1:79848119429:web:cea71e2a90121c5a259dec"};
+/* ================================================================ */
+const fb=firebase;fb.initializeApp(FB_CONFIG);const db=fb.firestore();
+
 const T={
-bn:{t:"মুরগি ও মাছের বাজারদর",c:"মুরগি",f:"মাছ",ck:"সর্বশেষ যাচাই",rd:"তথ্যের তারিখ",no:"এই উৎসে এখনো পাওয়া যায়নি",s:"উৎস: কৃষি বিপণন অধিদপ্তর (ঢাকা মহানগরীর খুচরা দর)। দর সাধারণত দিনে একবার বদলায়; এলাকাভেদে ভিন্ন হতে পারে।",b:"English",e:"তথ্য আনা যায়নি"},
-en:{t:"Chicken & Fish Prices (BD)",c:"Chicken",f:"Fish",ck:"Last checked",rd:"Data date",no:"Not available from this source yet",s:"Source: Department of Agricultural Marketing (Dhaka retail). Prices usually change once a day and vary by area.",b:"বাংলা",e:"Could not load data"}};
-let lang="bn",D=null,F=false;
-try{lang=localStorage.getItem("lang")||"bn"}catch(e){}
-const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-function list(a){
-  const f=n=>n.toLocaleString(lang==="bn"?"bn-BD":"en-US");
-  return a.length?a.map(i=>'<div class="row"><span>'+esc(i.name)+'</span><span class="p">৳ '+(i.low===i.high?f(i.low):f(i.low)+" – "+f(i.high))+'</span></div>').join(""):'<div class="note">'+T[lang].no+'</div>';
+ bn:{ttl:"বৃষ্টি-বার্তা",lang:"English",out:"বের হন",login:"লগইন",signup:"নতুন অ্যাকাউন্ট",email:"ইমেইল (Gmail/Yahoo/যেকোনো)",pw:"পাসওয়ার্ড",
+ forgot:"পাসওয়ার্ড ভুলে গেছেন?",sent:"ইমেইল পাঠানো হয়েছে। ইনবক্স ও স্প্যাম দেখুন।",verT:"ইমেইল নিশ্চিত করুন",verD:"আপনার ইমেইলে একটি নিশ্চিতকরণ লিংক পাঠানো হয়েছে। লিংকে চাপ দিয়ে ফিরে আসুন।",
+ verB:"আমি নিশ্চিত করেছি",resend:"আবার পাঠান",pwShort:"পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।",pwMail:"পাসওয়ার্ডে ইমেইলের অংশ থাকা যাবে না।",pwNum:"পাসওয়ার্ডে ৬ বা তার বেশি পরপর সংখ্যা (ফোন নম্বরের মতো) থাকা যাবে না।",
+ notVer:"আগে ইমেইল নিশ্চিত করুন।",bad:"ইমেইল বা পাসওয়ার্ড ঠিক নয়।",fail:"কাজটি হয়নি। আবার চেষ্টা করুন।",
+ area:"এলাকা",rangpur:"রংপুর বিভাগ",other:"অন্যান্য বিভাগ",now:"এখন",feels:"আর্দ্রতা",wind:"বাতাস",hours:"আগামী ১২ ঘণ্টা",myBtn:"আমার অবস্থান ব্যবহার করুন",myLoc:"আপনার অবস্থান",near:"নিকটতম জেলা",km:"কিমি",locating:"অবস্থান খোঁজা হচ্ছে…",denied:"অবস্থানের অনুমতি দেওয়া হয়নি। ব্রাউজারের সেটিং থেকে অনুমতি দিন।",locFail:"অবস্থান পাওয়া যায়নি। GPS ও ইন্টারনেট চালু আছে কি দেখুন।",outside:"আপনার অবস্থান বাংলাদেশের বাইরে মনে হচ্ছে।",noGeo:"এই ব্রাউজারে অবস্থান সুবিধা নেই।",upz:"উপজেলা",wholeD:"— পুরো জেলা —",res:"তথ্যের মান প্রায় ১০ কিমি এলাকার, তাই পাশের উপজেলার মান কাছাকাছি হতে পারে।",attr:"মানচিত্র © geoBoundaries (CC BY 4.0), BBS/OCHA। আবহাওয়া: Open-Meteo.com (CC BY 4.0)",days:n=>nf(n,0)+" দিনের পূর্বাভাস",dayU:" দিন",far:"৭ দিনের পরের পূর্বাভাস তুলনায় কম নির্ভরযোগ্য।",
+ tabW:"আবহাওয়া",tabH:"বৃষ্টির ইতিহাস",tabR:"বৃষ্টি হচ্ছে?",histT:"সপ্তাহভিত্তিক গড় বৃষ্টি (মিমি), গত ২০ বছর",tapW:"কোনো সপ্তাহে চাপ দিন, মাসভিত্তিক হিসাব দেখুন।",
+ loading:"লোড হচ্ছে…",err:"তথ্য আনা যায়নি। ইন্টারনেট দেখুন।",avg:"গড় বৃষ্টি",wet:"গড় বৃষ্টির দিন",monthly:"মাসভিত্তিক গড় (মিমি)",close:"বন্ধ করুন",
+ rq:"আপনার এলাকায় এখন বৃষ্টি হচ্ছে?",yes:"হচ্ছে",no:"হচ্ছে না",light:"হালকা",medium:"মাঝারি",heavy:"ভারী",thunder:"বজ্রপাতসহ",send:"মতামত জমা দিন",
+ once:"৩ ঘণ্টায় একবারই মতামত দেওয়া যায়।",thanks:"ধন্যবাদ, মতামত জমা হয়েছে।",rep:"গত ৩ ঘণ্টায় এই জেলায় মতামত",none:"এখনো কেউ মতামত দেননি।",
+ sayYes:"বলেছেন বৃষ্টি হচ্ছে",sayNo:"বলেছেন হচ্ছে না",withBolt:"বজ্রসহ",chance:"বৃষ্টির সম্ভাবনা",
+ wc:c=>c==0?"পরিষ্কার":c<4?"আংশিক মেঘলা":c<50?"কুয়াশা":c<60?"গুঁড়ি বৃষ্টি":c<70?"বৃষ্টি":c<80?"তুষার":c<90?"ঝমঝম বৃষ্টি":"বজ্রসহ ঝড়"},
+ en:{ttl:"Rain Alert",lang:"বাংলা",out:"Sign out",login:"Log in",signup:"Sign up",email:"Email (Gmail/Yahoo/any)",pw:"Password",
+ forgot:"Forgot password?",sent:"Email sent. Check inbox and spam.",verT:"Verify your email",verD:"We sent a verification link to your email. Tap it, then come back.",
+ verB:"I verified",resend:"Resend",pwShort:"Password must be at least 8 characters.",pwMail:"Password must not contain part of your email.",pwNum:"Password must not contain 6+ digits in a row (like a phone number).",
+ notVer:"Verify your email first.",bad:"Wrong email or password.",fail:"Something went wrong. Try again.",
+ area:"Area",rangpur:"Rangpur Division",other:"Other divisions",now:"Now",feels:"Humidity",wind:"Wind",hours:"Next 12 hours",myBtn:"Use my location",myLoc:"Your location",near:"Nearest district",km:"km",locating:"Finding your location…",denied:"Location permission was denied. Allow it in browser settings.",locFail:"Could not get your location. Check GPS and internet.",outside:"Your location seems to be outside Bangladesh.",noGeo:"This browser has no location support.",upz:"Upazila",wholeD:"— Whole district —",res:"Data covers roughly 10 km cells, so nearby upazilas may look similar.",attr:"Map © geoBoundaries (CC BY 4.0), BBS/OCHA. Weather: Open-Meteo.com (CC BY 4.0)",days:n=>n+"-day forecast",dayU:" days",far:"Forecasts beyond 7 days are less reliable.",
+ tabW:"Weather",tabH:"Rain history",tabR:"Is it raining?",histT:"Weekly average rainfall (mm), last 20 years",tapW:"Tap a week to see monthly averages.",
+ loading:"Loading…",err:"Could not load data. Check your connection.",avg:"Average rain",wet:"Avg rainy days",monthly:"Monthly average (mm)",close:"Close",
+ rq:"Is it raining in your area now?",yes:"Yes",no:"No",light:"Light",medium:"Moderate",heavy:"Heavy",thunder:"With thunder",send:"Submit report",
+ once:"You can report once every 3 hours.",thanks:"Thanks, your report is saved.",rep:"Reports in this district, last 3 hours",none:"No reports yet.",
+ sayYes:"say it is raining",sayNo:"say it is not",withBolt:"with thunder",chance:"Rain chance",
+ wc:c=>c==0?"Clear":c<4?"Partly cloudy":c<50?"Fog":c<60?"Drizzle":c<70?"Rain":c<80?"Snow":c<90?"Showers":"Thunderstorm"}
+};
+const DIST=[["rangpur","রংপুর","Rangpur",25.7439,89.2752,1],["dinajpur","দিনাজপুর","Dinajpur",25.6217,88.6354,1],["thakurgaon","ঠাকুরগাঁও","Thakurgaon",26.0337,88.4617,1],["panchagarh","পঞ্চগড়","Panchagarh",26.3411,88.5542,1],["nilphamari","নীলফামারী","Nilphamari",25.9318,88.856,1],["lalmonirhat","লালমনিরহাট","Lalmonirhat",25.9923,89.2847,1],["kurigram","কুড়িগ্রাম","Kurigram",25.8054,89.6361,1],["gaibandha","গাইবান্ধা","Gaibandha",25.3297,89.543,1],
+["dhaka","ঢাকা","Dhaka",23.8103,90.4125,0],["chattogram","চট্টগ্রাম","Chattogram",22.3569,91.7832,0],["rajshahi","রাজশাহী","Rajshahi",24.3745,88.6042,0],["khulna","খুলনা","Khulna",22.8456,89.5403,0],["barishal","বরিশাল","Barishal",22.701,90.3535,0],["sylhet","সিলেট","Sylhet",24.8949,91.8687,0],["mymensingh","ময়মনসিংহ","Mymensingh",24.7471,90.4203,0]];
+let nd=+load("nd")||7;function setNd(n){nd=n;save("nd",n);render()}
+let me=null,locMsg="",up=null;
+const UL=()=>UPZ[dist]||null,U1=()=>UL()&&up!=null?UL()[up]:null,un=u=>lang=="bn"&&u[1]?u[1]:u[0];
+const plc=()=>{const d=D1(),u=U1();return u?un(u)+", "+dn(d):dn(d)};
+const rkey=()=>dist+(U1()?"/"+U1()[0].toLowerCase().replace(/[^a-z]/g,""):"");
+let lang=load("lang")||"bn",user=null,dist=load("dist")||"rangpur",tab="w",authMode="login",msg="",wx=null,hist=null,reps=null,histErr=false,wxErr=false;
+const $=id=>document.getElementById(id),t=()=>T[lang];
+function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function save(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+const loc=()=>lang=="bn"?"bn-BD":"en-GB";
+const nf=(n,d=1)=>Number(n).toLocaleString(loc(),{maximumFractionDigits:d});
+const D1=()=>DIST.find(d=>d[0]==dist);
+const dn=d=>lang=="bn"?d[1]:d[2];
+
+function hav(a,b,c,d){const r=x=>x*Math.PI/180,q=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return 12742*Math.asin(Math.sqrt(q))}
+function inPath(p,x,y){let c=false;p.split("M").slice(1).forEach(s=>{const q=s.replace("Z","").split("L").map(a=>a.split(" ").map(Number));for(let i=0,j=q.length-1;i<q.length;j=i++){const xi=q[i][0],yi=q[i][1],xj=q[j][0],yj=q[j][1];if((yi>y)!=(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}});return c}
+function useLoc(){
+ if(!navigator.geolocation){locMsg=t().noGeo;return render()}
+ locMsg=t().locating;render();
+ navigator.geolocation.getCurrentPosition(p=>{
+  const la=p.coords.latitude,lo=p.coords.longitude;let best=null,bd=1e9;
+  DIST.forEach(d=>{const k=hav(la,lo,d[3],d[4]);if(k<bd){bd=k;best=d}});
+  if(bd>300){locMsg=t().outside;return render()}
+  const px=(lo-88)*0.9154*100,py=(26.7-la)*100;let fd=null,fu=null;
+  for(const k in UPZ){const i=UPZ[k].findIndex(u=>inPath(u[4],px,py));if(i>=0){fd=k;fu=i;break}}
+  dist=fd||best[0];up=fd?fu:null;const dd=DIST.find(d=>d[0]==dist);
+  me={lat:la,lon:lo,km:hav(la,lo,dd[3],dd[4])};save("dist",dist);wx=null;hist=null;reps=null;locMsg="";tab="w";render();loadTab()
+ },e=>{locMsg=e.code==1?t().denied:t().locFail;render()},{enableHighAccuracy:false,timeout:12000,maximumAge:300000})}
+function setLang(){lang=lang=="bn"?"en":"bn";save("lang",lang);document.documentElement.lang=lang;render()}
+function setUp(v){up=v===""?null:+v;me=null;locMsg="";wx=null;hist=null;reps=null;render();loadTab()}
+function setDist(v){up=null;me=null;locMsg="";dist=v;save("dist",v);wx=null;hist=null;reps=null;render();loadTab()}
+function setTab(x){tab=x;render();loadTab()}
+function setMode(m){authMode=m;msg="";render()}
+
+/* ---------- auth ---------- */
+function pwError(email,pw){
+ if(pw.length<8)return t().pwShort;
+ const lp=pw.toLowerCase(),local=email.split("@")[0].toLowerCase().replace(/[^a-z0-9]/g,"");
+ if(local.length>=3&&lp.replace(/[^a-z0-9]/g,"").includes(local))return t().pwMail;
+ if(/\d{6,}/.test(pw.replace(/[\s\-+]/g,"")))return t().pwNum;
+ return ""}
+async function doAuth(){
+ const e=$("em").value.trim(),p=$("pw").value;msg="";
+ try{
+  if(authMode=="signup"){const er=pwError(e,p);if(er){msg=er;return render()}
+   const c=await fb.auth().createUserWithEmailAndPassword(e,p);await c.user.sendEmailVerification();
+  }else{await fb.auth().signInWithEmailAndPassword(e,p)}
+ }catch(x){msg=["auth/invalid-credential","auth/wrong-password","auth/user-not-found","auth/invalid-email"].includes(x.code)?t().bad:t().fail;render()}}
+async function reset(){const e=$("em").value.trim();if(!e)return;try{await fb.auth().sendPasswordResetEmail(e);msg="ok:"+t().sent}catch(x){msg=t().fail}render()}
+async function reloadUser(){await fb.auth().currentUser.reload();user=fb.auth().currentUser;render();loadTab()}
+async function resend(){try{await fb.auth().currentUser.sendEmailVerification();msg="ok:"+t().sent}catch(x){msg=t().fail}render()}
+fb.auth().onAuthStateChanged(u=>{user=u;msg="";render();if(u&&u.emailVerified)loadTab()});
+
+/* ---------- data ---------- */
+async function loadTab(){
+ if(!user||!user.emailVerified)return;
+ if(tab=="w"&&!wx)await getWx();
+ if(tab=="h"&&!hist)await getHist();
+ if(tab=="r")await getReps();
 }
-function draw(){
-  const t=T[lang];
-  document.documentElement.lang=lang;
-  $("t").textContent=t.t;$("lg").textContent=t.b;
-  $("h1").textContent=t.c;$("h2").textContent=t.f;$("src").textContent=t.s;
-  if(!D){$("meta").textContent=F?t.e:"…";return}
-  $("meta").textContent=t.ck+": "+D.checked_at+(D.report_date?" | "+t.rd+": "+D.report_date:"");
-  $("chicken").innerHTML=list(D.chicken);
-  $("fish").innerHTML=list(D.fish);
-}
-$("lg").onclick=()=>{lang=lang==="bn"?"en":"bn";try{localStorage.setItem("lang",lang)}catch(e){}draw()};
-fetch("prices.json?t="+Date.now()).then(r=>r.json()).then(d=>{D=d;draw()}).catch(()=>{F=true;draw()});
-draw();
-</script>
-</body>
-</html>
+async function getWx(){const d=D1(),la=me?me.lat:(U1()?U1()[2]:d[3]),lo=me?me.lon:(U1()?U1()[3]:d[4]);wxErr=false;
+ try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m&hourly=temperature_2m,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&timezone=Asia%2FDhaka&forecast_days=16`);
+  wx=await r.json();if(!wx.current)throw 0}catch(e){wxErr=true}render()}
+async function getHist(){const d=D1(),u=U1(),key="h_"+d[0]+(u?"_"+up:"");histErr=false;
+ try{const c=load(key);if(c){const o=JSON.parse(c);if(Date.now()-o.at<30*864e5){hist=o.h;return render()}}}catch(e){}
+ try{const y1=new Date().getFullYear()-1,y0=y1-19;
+  const r=await fetch(`https://archive-api.open-meteo.com/v1/archive?latitude=${u?u[2]:d[3]}&longitude=${u?u[3]:d[4]}&start_date=${y0}-01-01&end_date=${y1}-12-31&daily=precipitation_sum&timezone=Asia%2FDhaka`);
+  const j=await r.json(),ds=j.daily.time,pv=j.daily.precipitation_sum,yrs=y1-y0+1;
+  const ws=Array(52).fill(0),ww=Array(52).fill(0),ms=Array(12).fill(0);
+  ds.forEach((s,i)=>{const v=pv[i];if(v==null)return;const dt=new Date(s+"T00:00:00Z"),doy=Math.floor((dt-Date.UTC(dt.getUTCFullYear(),0,1))/864e5),w=Math.min(51,Math.floor(doy/7));
+   ws[w]+=v;if(v>=1)ww[w]++;ms[dt.getUTCMonth()]+=v});
+  hist={w:ws.map(x=>x/yrs),wet:ww.map(x=>x/yrs),m:ms.map(x=>x/yrs),y0,y1};
+  save(key,JSON.stringify({at:Date.now(),h:hist}))}catch(e){histErr=true}render()}
+async function getReps(){
+ try{const cut=fb.firestore.Timestamp.fromMillis(Date.now()-3*36e5);
+  const s=await db.collection("reports").where("t",">",cut).limit(300).get();
+  reps=s.docs.map(x=>x.data()).filter(x=>U1()?x.district==rkey():String(x.district).split("/")[0]==dist)}catch(e){reps=[]}render()}
+async function sendRep(){
+ const rain=document.querySelector("input[name=rn]:checked").value;
+ const lv=rain=="yes"?document.querySelector("input[name=lv]:checked").value:"none";
+ const th=rain=="yes"&&$("th").checked;
+ try{await db.collection("reports").doc(user.uid).set({t:fb.firestore.FieldValue.serverTimestamp(),district:rkey(),rain,level:lv,thunder:th});
+  msg="ok:"+t().thanks}catch(e){msg=e.code=="permission-denied"?t().once:t().fail}
+ await getReps()}
+
+/* ---------- views ---------- */
+function authView(){
+ const su=authMode=="signup",[c,m]=msg.startsWith("ok:")?["ok",msg.slice(3)]:["",msg];
+ return `<div class="card"><div class="tabs"><button class="${!su?'on':''}" onclick="setMode('login')">${t().login}</button><button class="${su?'on':''}" onclick="setMode('signup')">${t().signup}</button></div>
+ <input id="em" type="email" autocomplete="email" placeholder="${t().email}"><input id="pw" type="password" autocomplete="${su?'new-password':'current-password'}" placeholder="${t().pw}">
+ <div class="msg ${c}">${m}</div><button class="b" onclick="doAuth()">${su?t().signup:t().login}</button>
+ ${su?'':`<p style="text-align:center"><a href="#" onclick="reset();return false">${t().forgot}</a></p>`}</div>`}
+function verifyView(){const [c,m]=msg.startsWith("ok:")?["ok",msg.slice(3)]:["",msg];
+ return `<div class="card"><h2>${t().verT}</h2><p>${t().verD}</p><p class="mut">${user.email}</p><div class="msg ${c}">${m}</div>
+ <button class="b" onclick="reloadUser()">${t().verB}</button><br><br><button class="b g" onclick="resend()">${t().resend}</button></div>`}
+function distSel(){
+ const o=g=>DIST.filter(d=>d[5]==g).map(d=>`<option value="${d[0]}" ${d[0]==dist?'selected':''}>${dn(d)}</option>`).join("");
+ return `<div class="card"><div class="mut">${t().area}</div><select onchange="setDist(this.value)"><optgroup label="${t().rangpur}">${o(1)}</optgroup><optgroup label="${t().other}">${o(0)}</optgroup></select>${UL()?`<div class="mut">${t().upz}</div><select onchange="setUp(this.value)"><option value="">${t().wholeD}</option>${UL().map((u,i)=>`<option value="${i}" ${up===i?'selected':''}>${un(u)}</option>`).join("")}</select>`:""}<button class="b g" onclick="useLoc()">📍 ${t().myBtn}</button>${locMsg?`<div class="mut" style="margin-top:8px">${locMsg}</div>`:""}</div>`}
+const MAPS={"C":"M90 437L89 429L92 427L91 423L86 414L88 408L86 408L85 405L88 400L83 394L88 390L89 385L87 382L83 381L82 375L79 376L80 372L77 369L81 369L80 360L91 348L86 349L83 346L75 347L74 344L74 348L72 348L66 345L64 340L68 339L67 335L70 333L69 330L70 325L73 326L73 320L68 322L60 315L59 309L53 310L54 306L51 305L53 294L51 292L55 288L53 284L61 283L65 278L67 279L68 272L70 272L69 269L67 270L67 260L63 259L68 255L67 242L64 238L58 239L52 237L51 241L48 236L41 232L30 232L13 219L1 203L6 198L6 193L10 192L10 189L12 189L12 186L16 184L13 176L21 174L24 178L24 182L25 180L30 183L32 181L30 178L31 176L36 176L41 166L40 164L42 154L40 152L40 150L40 149L46 149L52 153L56 150L65 149L74 153L77 149L85 153L87 152L86 149L88 149L88 144L92 144L92 140L85 140L83 136L81 137L77 134L77 130L74 129L77 124L74 118L70 117L70 121L65 120L64 123L59 122L56 118L49 119L49 116L46 114L46 112L41 110L42 104L37 103L34 98L25 92L25 89L19 91L17 90L14 92L10 90L8 78L11 75L13 69L17 67L17 63L15 62L16 55L32 48L32 42L38 38L37 37L40 36L42 32L44 35L48 34L44 24L34 21L32 25L31 22L36 7L38 7L41 16L44 16L45 19L51 22L51 24L57 23L57 27L64 31L62 32L64 37L68 35L68 38L62 38L65 41L61 40L61 44L68 41L68 39L73 39L77 47L80 47L79 43L82 41L88 46L94 45L96 46L97 41L95 42L93 39L91 41L90 35L88 35L88 36L88 37L88 34L84 34L83 29L85 29L88 24L91 29L95 30L100 30L99 34L101 36L99 38L104 38L103 41L101 38L101 42L104 46L106 56L113 58L116 61L115 64L123 69L128 69L130 65L131 69L141 69L141 73L144 73L145 67L147 64L151 64L149 59L146 60L149 58L147 58L146 54L147 55L147 52L151 54L152 52L149 52L151 51L150 47L153 48L154 46L155 49L153 49L156 53L153 53L160 54L161 59L164 61L162 66L165 66L164 68L166 66L167 71L168 72L168 69L171 72L167 75L173 75L166 89L169 94L167 97L172 108L167 132L168 140L180 140L193 147L213 151L224 156L230 152L242 153L244 150L244 153L250 154L255 151L262 154L281 150L299 149L301 152L318 155L318 157L330 152L330 156L333 158L339 154L343 156L3
